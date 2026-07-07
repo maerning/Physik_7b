@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ESCAPE ROOM: Die verschwundene Professorin – Physik Klasse 7</title>
+<style>
+  :root{
+    --bg:#060a12;
+    --bg2:#0d1424;
+    --panel:#111a2d;
+    --panel-border:#243858;
+    --accent:#22e0c8;
+    --accent-dark:#0a3d36;
+    --danger:#ff5f6d;
+    --text:#e8f1f7;
+    --muted:#8ea0b5;
+    --gold:#ffd35c;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 20% 0%, #14213f 0%, transparent 45%),
+      radial-gradient(circle at 80% 10%, #0f2b3a 0%, transparent 40%),
+      linear-gradient(180deg, var(--bg) 0%, #04060c 100%);
+    color:var(--text);
+    font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
+    line-height:1.5;
+    padding-bottom:60px;
+  }
+  h1,h2,h3{font-family:'Segoe UI',Arial,sans-serif; letter-spacing:0.5px;}
+  .header-bar{
+    position:sticky; top:0; z-index:50;
+    display:flex; justify-content:space-between; align-items:center;
+    background:rgba(6,10,18,0.92);
+    border-bottom:1px solid var(--panel-border);
+    padding:10px 22px;
+    backdrop-filter: blur(4px);
+  }
+  .header-bar .team{font-weight:600; color:var(--gold);}
+  .header-bar .timer{
+    font-family:'Courier New', monospace; font-size:1.6em; font-weight:700;
+    color:var(--accent); letter-spacing:2px;
+    transition:color .2s, transform .2s;
+  }
+  .header-bar .timer.flash{color:var(--danger); transform:scale(1.08);}
+  .progress-track{display:flex; gap:8px;}
+  .progress-dot{
+    width:14px;height:14px;border-radius:50%;
+    background:#1c2a44; border:2px solid var(--panel-border);
+  }
+  .progress-dot.done{background:var(--accent); border-color:var(--accent);}
+  .progress-dot.current{border-color:var(--gold); box-shadow:0 0 8px var(--gold);}
+
+  .wrap{max-width:860px; margin:0 auto; padding:26px 18px;}
+  .panel{
+    background:linear-gradient(180deg, var(--panel) 0%, #0c1424 100%);
+    border:1px solid var(--panel-border);
+    border-radius:14px;
+    padding:28px 30px;
+    margin-bottom:26px;
+    box-shadow:0 0 30px rgba(34,224,200,0.05), inset 0 0 60px rgba(255,255,255,0.01);
+  }
+  .panel.title-panel{text-align:center;}
+  .badge{
+    display:inline-block; background:var(--accent-dark); color:var(--accent);
+    font-size:0.75em; font-weight:700; letter-spacing:1.5px; text-transform:uppercase;
+    padding:4px 12px; border-radius:20px; margin-bottom:14px; border:1px solid var(--accent);
+  }
+  .story{color:var(--muted); font-size:0.98em; margin-bottom:18px;}
+  .story strong{color:var(--text);}
+
+  .puzzle{
+    border-left:4px solid var(--accent);
+    background:rgba(255,255,255,0.015);
+    padding:18px 20px; margin-bottom:22px; border-radius:0 10px 10px 0;
+    transition:border-color .3s, background .3s;
+  }
+  .puzzle.solved{border-left-color:var(--gold); background:rgba(255,211,92,0.05);}
+  .puzzle h3{margin:0 0 4px 0; font-size:1.05em; color:var(--text);}
+  .puzzle .qtype{font-size:0.72em; text-transform:uppercase; letter-spacing:1px; color:var(--accent); font-weight:700;}
+  .puzzle p.question{margin:10px 0 14px 0;}
+  .row-answer{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:12px;}
+  input[type=number], input[type=text]{
+    background:#0a111e; border:1px solid #2a3b57; color:var(--text);
+    padding:9px 12px; border-radius:7px; font-size:1em; max-width:160px;
+  }
+  select{
+    background:#0a111e; border:1px solid #2a3b57; color:var(--text);
+    padding:8px 10px; border-radius:7px; font-size:0.95em; max-width:100%;
+  }
+  label.opt{display:flex; align-items:flex-start; gap:8px; margin-bottom:8px; cursor:pointer;}
+  .rf-row{display:flex; justify-content:space-between; align-items:center; gap:14px; padding:8px 0; border-bottom:1px dashed #223251;}
+  .rf-row:last-of-type{border-bottom:none;}
+  .rf-row .stmt{flex:1;}
+  .rf-choice{display:flex; gap:14px; white-space:nowrap;}
+  .match-row{display:flex; justify-content:space-between; align-items:center; gap:14px; margin-bottom:10px; flex-wrap:wrap;}
+  .match-row .prompt{flex:1 1 260px;}
+
+  button{
+    background:var(--accent); color:#04211d; border:none;
+    padding:10px 20px; border-radius:7px; font-weight:700; cursor:pointer;
+    font-size:0.95em; transition:filter .15s, transform .1s;
+  }
+  button:hover{filter:brightness(1.12);}
+  button:active{transform:scale(0.97);}
+  button.secondary{background:transparent; border:1px solid var(--muted); color:var(--muted);}
+  button.secondary:hover{color:var(--text); border-color:var(--text);}
+  button:disabled{opacity:0.4; cursor:not-allowed;}
+
+  .feedback{margin-top:10px; font-weight:600; min-height:1.3em;}
+  .feedback.correct{color:#5cffb0;}
+  .feedback.wrong{color:var(--danger);}
+  .reward{
+    margin-top:10px; font-family:'Courier New',monospace; font-size:1.1em;
+    color:var(--gold); background:rgba(255,211,92,0.08); border:1px dashed var(--gold);
+    display:inline-block; padding:6px 14px; border-radius:6px;
+  }
+  .hint-box{
+    margin-top:10px; font-size:0.9em; color:var(--muted); background:#0a111e;
+    border-left:3px solid var(--muted); padding:8px 12px; border-radius:0 6px 6px 0;
+  }
+  .shake{animation:shake .4s;}
+  @keyframes shake{
+    10%,90%{transform:translateX(-2px);}
+    20%,80%{transform:translateX(4px);}
+    30%,50%,70%{transform:translateX(-8px);}
+    40%,60%{transform:translateX(8px);}
+  }
+
+  .lock-panel{
+    text-align:center; border:1px solid var(--gold); border-radius:12px;
+    padding:24px; margin-top:10px; background:rgba(255,211,92,0.04);
+  }
+  .lock-panel input{
+    font-family:'Courier New',monospace; font-size:1.4em; letter-spacing:4px;
+    text-align:center; text-transform:uppercase; width:180px;
+  }
+  .hidden{display:none !important;}
+  .center{text-align:center;}
+  .muted{color:var(--muted);}
+  .final-time{font-family:'Courier New',monospace; font-size:3em; color:var(--gold); font-weight:800; letter-spacing:3px;}
+  footer{text-align:center; color:#3d4b64; font-size:0.8em; margin-top:40px;}
+  #startSection input[type=text]{max-width:260px; width:100%;}
+</style>
+</head>
+<body>
+
+<div class="header-bar hidden" id="headerBar">
+  <div class="team">👥 <span id="teamNameDisplay">–</span></div>
+  <div class="progress-track" id="progressTrack">
+    <div class="progress-dot" data-ch="1"></div>
+    <div class="progress-dot" data-ch="2"></div>
+    <div class="progress-dot" data-ch="3"></div>
+    <div class="progress-dot" data-ch="4"></div>
+    <div class="progress-dot" data-ch="5"></div>
+  </div>
+  <div class="timer" id="timerDisplay">00:00</div>
+</div>
+
+<div class="wrap">
+
+  <!-- START SCREEN -->
+  <section id="startSection">
+    <div class="panel title-panel">
+      <div class="badge">Physik Escape Room · Klasse 7</div>
+      <h1>🔒 Notruf aus Forschungsstation NOVA-7</h1>
+      <p class="story">
+        Seit heute Morgen ist <strong>Prof. Dr. Marlene Wellinger</strong>, Leiterin der Forschungsstation NOVA-7,
+        spurlos verschwunden. Die Station hat automatisch alle Schleusen verriegelt, um ihre vier Labore zu schützen:
+        das <strong>Akustik-Labor</strong>, das <strong>Optik-Labor</strong>, die <strong>Elektro-Werkstatt</strong>
+        und das <strong>Weltraum-Observatorium</strong>. Nur ein Team, das die physikalischen Rätsel jedes Labors löst,
+        kann die Schleusen öffnen, den Kontrollraum erreichen und herausfinden, was mit der Professorin geschehen ist.
+      </p>
+      <p class="story">
+        ⚠️ Jede <strong>falsche Antwort kostet euer Team 30 Sekunden Strafzeit</strong>. Ein genutzter Tipp kostet 45 Sekunden.
+        Löst die Station so schnell wie möglich – aber vor allem <strong>richtig</strong>!
+      </p>
+      <div class="row-answer" style="justify-content:center; margin-top:20px;">
+        <input type="text" id="teamNameInput" placeholder="Name eurer Gruppe eingeben...">
+        <button onclick="startGame()">🚀 Mission starten</button>
+      </div>
+      <p class="muted" id="startWarning" style="min-height:1.2em;"></p>
+    </div>
+  </section>
+
+  <!-- CHAPTER 1: AKUSTIK -->
+  <section id="chapterSection-0" class="chapter-section hidden"></section>
+
+  <!-- CHAPTER 2: OPTIK -->
+  <section id="chapterSection-1" class="chapter-section hidden"></section>
+
+  <!-- CHAPTER 3: ELEKTRIZITÄT -->
+  <section id="chapterSection-2" class="chapter-section hidden"></section>
+
+  <!-- CHAPTER 4: WELTALL -->
+  <section id="chapterSection-3" class="chapter-section hidden"></section>
+
+  <!-- FINALE -->
+  <section id="finaleSection" class="hidden">
+    <div class="panel">
+      <div class="badge">Kontrollraum</div>
+      <h2>🗝️ Der Tresor-Code</h2>
+      <p class="story">
+        Ihr habt alle vier Labore der Station geöffnet und aus jedem Labor ein Codefragment erhalten:
+      </p>
+      <p class="story center" id="allChapterCodes" style="font-family:'Courier New',monospace; font-size:1.2em; color:var(--gold);"></p>
+      <p class="story">
+        Im Kontrollraum steht ein handschriftlicher Zettel der Professorin: <em>„Nehmt von jedem Laborcode nur das
+        <strong>allererste Zeichen</strong> – und zwar in der Reihenfolge Akustik → Optik → Elektrizität → Weltall.
+        Vier Zeichen öffnen den Tresor."</em>
+      </p>
+      <div class="lock-panel">
+        <div><input type="text" id="finalCodeInput" maxlength="10" placeholder="????"></div>
+        <div style="margin-top:14px;">
+          <button onclick="checkFinalCode()">Tresor öffnen</button>
+        </div>
+        <p class="feedback" id="finalFeedback"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- WIN SCREEN -->
+  <section id="winSection" class="hidden">
+    <div class="panel title-panel">
+      <div class="badge">Mission erfüllt</div>
+      <h1>✅ Die Station ist gerettet!</h1>
+      <p class="story">
+        Der Tresor öffnet sich mit einem leisen Klicken. Auf einem Bildschirm erscheint eine Videobotschaft:
+        <em>„Wenn ihr das hier seht, habt ihr alle vier Labore mit echtem physikalischem Verständnis gemeistert –
+        genau die Sicherheitsprüfung, die ich für meine neue Erfindung programmiert habe! Mir ist nichts passiert,
+        ich war die ganze Zeit im gesicherten Nebenraum. Vielen Dank, dass ihr Akustik, Optik, Elektrizität und
+        das Weltall so klug miteinander verbunden habt. Ihr seid echte Physik-Profis!"</em>
+      </p>
+      <p class="muted">Eure Zeit (inkl. aller Strafzeiten):</p>
+      <div class="final-time" id="finalTimeDisplay">00:00</div>
+      <p class="story" id="finalComment" style="margin-top:18px;"></p>
+      <p class="muted">Merkt euch diese Zeit oder macht ein Foto vom Bildschirm für eure Lehrkraft!</p>
+    </div>
+  </section>
+
+</div>
+<footer>Physik Escape Room · Akustik – Optik – Elektrizitätslehre – Weltall · Klasse 7 Gymnasium NRW</footer>
+
+<script>
+/* ======================= DATENMODELL ======================= */
+const chapters = [
+  {
+    key:'akustik', title:'Labor 1 · Akustik', code:'3U2HDS',
+    story:`Die erste Schleuse öffnet sich zischend. Ihr betretet das <strong>Akustik-Labor</strong> der Professorin.
+      Wände voller Lautsprecher, Oszilloskope und ein Notizzettel: „Wer den Schall versteht, versteht auch,
+      warum ich verschwunden bin..." Löst alle Rätsel, um den Laborcode zusammenzusetzen.`,
+    puzzles:[
+      {
+        type:'estimate', unit:'km',
+        question:'Bei einem Gewitter seht ihr zuerst den Blitz. Erst 9 Sekunden später hört ihr den Donner. Schallgeschwindigkeit in Luft ≈ 340 m/s. Wie weit (in km, auf ganze Zahl gerundet) ist das Gewitter entfernt?',
+        target:3, tol:0.5,
+        hint:'Formel: Entfernung = Schallgeschwindigkeit × Zeit. Erst in Metern rechnen (340 m/s × 9 s), dann in km umwandeln.',
+        reward:'3'
+      },
+      {
+        type:'mc',
+        question:'Fledermäuse und Delfine nutzen zur Orientierung Schall mit einer Frequenz von z. B. 100.000 Hz, weit oberhalb des menschlichen Hörbereichs (ca. 20–20.000 Hz). Wie nennt man diesen Schallbereich?',
+        options:['Infraschall','Ultraschall','Grundschwingung','Resonanzschall'], correctIndex:1,
+        hint:'Der Name enthält eine lateinische Vorsilbe für "jenseits/über" – das Gegenteil ist Infraschall (unterhalb 20 Hz).',
+        reward:'U'
+      },
+      {
+        type:'rf',
+        question:'Bewertet die folgenden vier Aussagen zur Akustik als richtig oder falsch:',
+        statements:[
+          {text:'Ultraschall liegt unterhalb von 20 Hz und ist für Menschen gut hörbar.', val:false},
+          {text:'Schall braucht ein Medium (z. B. Luft, Wasser, Festkörper) zur Ausbreitung.', val:true},
+          {text:'Je höher die Frequenz einer Schwingung ist, desto höher ist der wahrgenommene Ton.', val:true},
+          {text:'Die Lautstärke eines Tons wird in Hertz (Hz) gemessen.', val:false}
+        ],
+        hint:'Ultraschall liegt OBERHALB von 20.000 Hz, nicht darunter. Hertz misst die Frequenz (Tonhöhe), nicht die Lautstärke.',
+        reward:'2'
+      },
+      {
+        type:'match',
+        question:'Ordnet jeder Frage die passende physikalische Erklärung zu:',
+        prompts:[
+          'Warum hört man den Donner erst, nachdem man den Blitz gesehen hat?',
+          'Warum klingen Trompete und Gitarre bei gleicher Tonhöhe unterschiedlich?',
+          'Warum hört man in den Bergen manchmal ein Echo?',
+          'Warum ist es im Weltraum vollkommen still?'
+        ],
+        answers:[
+          'Licht breitet sich viel schneller aus als Schall.',
+          'Sie erzeugen unterschiedliche Klangfarben durch verschiedene Oberschwingungen.',
+          'Der Schall wird an einer Felswand reflektiert und kommt zeitverzögert zurück.',
+          'Es gibt kein Medium (z. B. Luft), das den Schall übertragen könnte.'
+        ],
+        hint:'Denkt an: Lichtgeschwindigkeit vs. Schallgeschwindigkeit, Klangfarbe/Oberschwingungen, Reflexion, und was im All fehlt.',
+        reward:'H'
+      },
+      {
+        type:'match',
+        question:'Ordnet jeder Schallquelle die ungefähre Lautstärke zu:',
+        prompts:['Flüstern','Normales Gespräch','Presslufthammer','Rockkonzert (nahe am Lautsprecher)'],
+        answers:['ca. 20 dB','ca. 60 dB','ca. 100 dB','ca. 120 dB'],
+        hint:'Je größer die Schallquelle/Energie, desto mehr Dezibel. Ein Flüstern ist am leisesten, ein Lautsprecher aus der Nähe am lautesten.',
+        reward:'D'
+      },
+      {
+        type:'wordorder',
+        question:'Bringt die durcheinandergewürfelten Wörter in die richtige Reihenfolge und tippt den vollständigen, korrekten Satz ein:',
+        sentence:'Schall breitet sich in Luft langsamer aus als in Wasser.',
+        hint:'Denkt an das Thema "Schallgeschwindigkeit in verschiedenen Medien" – in welchem Medium ist Schall schneller: Luft oder Wasser?',
+        reward:'S'
+      }
+    ]
+  },
+  {
+    key:'optik', title:'Labor 2 · Optik', code:'BL2W35S',
+    story:`Die zweite Schleuse führt ins <strong>Optik-Labor</strong>. Prismen, Linsen und Spiegel liegen verstreut
+      auf dem Tisch, als hätte jemand hier fluchtartig ein Experiment abgebrochen. Um weiterzukommen, müsst ihr
+      Lichtbrechung, Linsenoptik und Farben verstehen.`,
+    puzzles:[
+      {
+        type:'mc',
+        question:'Ein Lichtstrahl trifft unter einem Einfallswinkel von 40° (zum Lot gemessen) von der Luft auf eine Wasseroberfläche. Welcher Wert kommt als Brechungswinkel im Wasser am ehesten infrage?',
+        options:['55°','29°','40°','61°'], correctIndex:1,
+        hint:'Beim Übergang von einem dünneren Medium (Luft) in ein dichteres Medium (Wasser) wird der Strahl zum Lot hin gebrochen – der Winkel wird also kleiner als 40°.',
+        reward:'B'
+      },
+      {
+        type:'match',
+        question:'Ordnet die Begriffe der Linsenoptik den richtigen Erklärungen zu:',
+        prompts:[
+          'Sammellinse (konvex)',
+          'Zerstreuungslinse (konkav)',
+          'Korrektur von Kurzsichtigkeit',
+          'Scharfstellen des Auges auf nahe Gegenstände (Akkommodation)'
+        ],
+        answers:[
+          'Bricht parallele Lichtstrahlen zu einem Brennpunkt und erzeugt z. B. im Fotoapparat ein reelles Bild.',
+          'Lässt parallele Strahlen auseinanderlaufen; es entsteht nur ein virtuelles, verkleinertes Bild.',
+          'Erfolgt mit einer Zerstreuungslinse, die das Bild wieder weiter nach hinten verschiebt.',
+          'Die Augenlinse wird durch den Ziliarmuskel stärker gewölbt (kürzere Brennweite).'
+        ],
+        hint:'Sammellinsen sind in der Mitte dicker, Zerstreuungslinsen in der Mitte dünner. Kurzsichtige sehen Fernes unscharf.',
+        reward:'L'
+      },
+      {
+        type:'rf',
+        question:'Bewertet die folgenden vier Aussagen zu Licht und Farben als richtig oder falsch:',
+        statements:[
+          {text:'Mischt man alle Spektralfarben des Lichtes, entsteht weißes Licht.', val:true},
+          {text:'Ein rotes T-Shirt absorbiert rotes Licht und reflektiert alle anderen Farben – deshalb sehen wir es rot.', val:false},
+          {text:'Bei der additiven Farbmischung (Licht) ergibt Rot + Grün + Blau die Farbe Schwarz.', val:false},
+          {text:'Ein gelber Farbfilter lässt gelbes Licht hindurch, blaues Licht wird absorbiert.', val:true}
+        ],
+        hint:'Ein Gegenstand hat die Farbe, die er reflektiert – nicht die, die er absorbiert. Rot + Grün + Blau (Licht) ergibt Weiß, nicht Schwarz.',
+        reward:'2'
+      },
+      {
+        type:'match',
+        question:'Ordnet die additive Farbmischung (Licht) den richtigen Ergebnisfarben zu:',
+        prompts:['Rot + Grün (Licht)','Rot + Blau (Licht)','Grün + Blau (Licht)','Rot + Grün + Blau (Licht)'],
+        answers:['Gelb','Magenta','Cyan','Weiß'],
+        hint:'Bei Licht mischen sich Farben additiv – je mehr Farben zusammenkommen, desto heller wird das Ergebnis, bis hin zu Weiß.',
+        reward:'W'
+      },
+      {
+        type:'estimate', unit:'°',
+        question:'Ein Lichtstrahl trifft mit einem Einfallswinkel von 35° (zum Lot) auf einen ebenen Spiegel. Wie groß ist der Reflexionswinkel?',
+        target:35, tol:2,
+        hint:'Reflexionsgesetz: Einfallswinkel = Ausfallswinkel (Reflexionswinkel).',
+        reward:'35'
+      },
+      {
+        type:'wordorder',
+        question:'Bringt die durcheinandergewürfelten Wörter in die richtige Reihenfolge und tippt den vollständigen, korrekten Satz ein:',
+        sentence:'Eine Sammellinse ist in der Mitte dicker als am Rand.',
+        hint:'Denkt an die Form einer Lupe – wo ist das Glas am dicksten?',
+        reward:'S'
+      }
+    ]
+  },
+  {
+    key:'elektro', title:'Labor 3 · Elektrizitätslehre', code:'3PLWUK',
+    story:`Die dritte Schleuse öffnet den Blick auf die <strong>Elektro-Werkstatt</strong>. Kabel, Schaltpläne und
+      halbfertige Schaltungen hängen an der Wand. Ein Warnschild blinkt: „Nur wer Stromkreise wirklich versteht,
+      darf weiter."`,
+    puzzles:[
+      {
+        type:'rf',
+        question:'Bewertet die folgenden vier Aussagen zu Leitern, Isolatoren und Kurzschluss als richtig oder falsch:',
+        statements:[
+          {text:'Ein Kurzschluss entsteht, wenn der Pluspol ohne einen Verbraucher (z. B. eine Lampe) direkt mit dem Minuspol verbunden wird.', val:true},
+          {text:'Metalle wie Kupfer sind gute Leiter für elektrischen Strom.', val:true},
+          {text:'Gummi und Kunststoff sind gute Leiter für elektrischen Strom.', val:false},
+          {text:'Eine Sicherung schützt den Stromkreis, indem sie bei einem Kurzschluss den Stromfluss unterbricht.', val:true}
+        ],
+        hint:'Gummi und Kunststoff sind typische Isolatoren, keine Leiter. Ein Kurzschluss braucht keinen Verbraucher im Kreis.',
+        reward:'3'
+      },
+      {
+        type:'match',
+        question:'Ordnet die Aussagen der passenden Schaltungsart zu:',
+        prompts:[
+          'Hier sind alle Bauteile hintereinander in einem einzigen Kreis angeordnet.',
+          'Hier sind alle Bauteile in eigenen, nebeneinanderliegenden Zweigen angeordnet.',
+          'Fällt hier eine Lampe aus (z. B. durchgebrannt), gehen alle anderen Lampen ebenfalls aus.',
+          'Fällt hier eine Lampe aus, leuchten die übrigen Lampen unabhängig davon weiter.'
+        ],
+        answers:['Reihenschaltung','Parallelschaltung','Reihenschaltung','Parallelschaltung'],
+        hint:'In der Reihenschaltung gibt es nur einen Weg für den Strom, in der Parallelschaltung mehrere unabhängige Zweige.',
+        reward:'P'
+      },
+      {
+        type:'match',
+        question:'Ordnet jedem Material zu, ob es ein Leiter oder ein Isolator ist:',
+        prompts:['Kupfer','Gummi','Eisen','Kunststoff (PVC)'],
+        answers:['Leiter','Isolator','Leiter','Isolator'],
+        hint:'Metalle leiten elektrischen Strom gut. Gummi und Kunststoffe werden gerade deshalb als Kabelummantelung genutzt.',
+        reward:'L'
+      },
+      {
+        type:'mc',
+        question:'Im Treppenhaus soll das Licht sowohl von unten als auch von oben ein- und ausgeschaltet werden können. Welche Schaltung wird dafür verwendet?',
+        options:['Reihenschaltung','Parallelschaltung','Wechselschaltung','Kurzschluss'], correctIndex:2,
+        hint:'Gesucht ist eine Schaltung, bei der eine Lampe von zwei verschiedenen Schaltstellen aus gesteuert werden kann.',
+        reward:'W'
+      },
+      {
+        type:'mc',
+        question:'Mit einer Schaltung soll wahlweise entweder Lampe A ODER Lampe B leuchten, aber niemals beide gleichzeitig. Wie nennt man diese Schaltung?',
+        options:['Wechselschaltung','Umschaltung','Parallelschaltung','Reihenschaltung'], correctIndex:1,
+        hint:'Diese Schaltung "wählt" zwischen zwei Verbrauchern aus einer Quelle – anders als die Wechselschaltung, bei der es nur eine Lampe, aber zwei Schalter gibt.',
+        reward:'U'
+      },
+      {
+        type:'wordorder',
+        question:'Bringt die durcheinandergewürfelten Wörter in die richtige Reihenfolge und tippt den vollständigen, korrekten Satz ein:',
+        sentence:'Ein Kurzschluss entsteht ohne einen Verbraucher im Stromkreis.',
+        hint:'Was fehlt bei einem Kurzschluss im Vergleich zu einem normalen Stromkreis mit Lampe?',
+        reward:'K'
+      }
+    ]
+  },
+  {
+    key:'weltall', title:'Labor 4 · Weltraum-Observatorium', code:'15J2VEM',
+    story:`Die letzte Schleuse führt hinauf ins <strong>Observatorium</strong>. Durch die Kuppel seht ihr Sterne
+      und Planeten – und ein Teleskop, das noch auf einen Punkt am Himmel gerichtet ist. Vielleicht hat die
+      Professorin hier ihre letzte Beobachtung gemacht.`,
+    puzzles:[
+      {
+        type:'estimate', unit:'Mio. km',
+        question:'Das Sonnenlicht braucht ca. 8 Minuten und 20 Sekunden (= 500 Sekunden) bis zur Erde. Lichtgeschwindigkeit ≈ 300.000 km/s. Schätzt: Wie weit ist die Erde von der Sonne entfernt (in Millionen km, auf ganze Zahl gerundet)?',
+        target:150, tol:15,
+        hint:'Rechne: 500 s × 300.000 km/s, das Ergebnis dann in Millionen km angeben.',
+        reward:'15'
+      },
+      {
+        type:'match',
+        question:'Ordnet jedem Planeten die passende Beschreibung zu:',
+        prompts:['Merkur','Venus','Mars','Jupiter'],
+        answers:[
+          'Kleinster Planet, der Sonne am nächsten.',
+          'Heißester Planet durch starken Treibhauseffekt, ähnlich groß wie die Erde.',
+          'Der „rote Planet" mit zwei kleinen Monden (Phobos und Deimos).',
+          'Größter Planet des Sonnensystems mit dem Großen Roten Fleck.'
+        ],
+        hint:'Denkt an Reihenfolge und typische Eigenschaften: klein & sonnennah, heiß & Treibhauseffekt, rot & zwei Monde, riesig & Fleck.',
+        reward:'J'
+      },
+      {
+        type:'rf',
+        question:'Bewertet die folgenden vier Aussagen zum Weltall als richtig oder falsch:',
+        statements:[
+          {text:'Bei einer Sonnenfinsternis steht die Erde zwischen Sonne und Mond.', val:false},
+          {text:'Die Jahreszeiten entstehen durch die geneigte Erdachse in Kombination mit dem Umlauf um die Sonne.', val:true},
+          {text:'Der Mond erzeugt sein eigenes Licht und leuchtet deshalb am Nachthimmel.', val:false},
+          {text:'Eine Mondfinsternis kann nur bei Vollmond auftreten.', val:true}
+        ],
+        hint:'Bei einer Sonnenfinsternis steht der MOND zwischen Sonne und Erde. Der Mond hat kein eigenes Licht, sondern reflektiert Sonnenlicht.',
+        reward:'2'
+      },
+      {
+        type:'match',
+        question:'Ordnet jeder Mondphase die richtige Beschreibung zu:',
+        prompts:['Neumond','Vollmond','Erstes Viertel (zunehmender Halbmond)','Letztes Viertel (abnehmender Halbmond)'],
+        answers:[
+          'Der Mond steht zwischen Sonne und Erde, die beleuchtete Seite ist von der Erde abgewandt.',
+          'Die Erde steht zwischen Sonne und Mond, die komplette beleuchtete Seite ist von der Erde aus sichtbar.',
+          'Die rechte Hälfte des Mondes ist beleuchtet und sichtbar.',
+          'Die linke Hälfte des Mondes ist beleuchtet und sichtbar.'
+        ],
+        hint:'Bei Neumond sehen wir die unbeleuchtete Seite, bei Vollmond die volle beleuchtete Seite. Dazwischen liegen die Halbmond-Phasen.',
+        reward:'V'
+      },
+      {
+        type:'mc',
+        question:'Wodurch entsteht der tägliche Wechsel von Tag und Nacht?',
+        options:[
+          'Die Erde dreht sich einmal pro Tag um ihre eigene Achse.',
+          'Die Erde umkreist einmal pro Tag die Sonne.',
+          'Der Mond umkreist einmal pro Tag die Erde.',
+          'Die Erdachse neigt sich einmal pro Tag.'
+        ], correctIndex:0,
+        hint:'Das ist eine andere Ursache als bei den Jahreszeiten – hier geht es um eine tägliche, nicht jährliche Bewegung.',
+        reward:'E'
+      },
+      {
+        type:'wordorder',
+        question:'Bringt die durcheinandergewürfelten Wörter in die richtige Reihenfolge und tippt den vollständigen, korrekten Satz ein:',
+        sentence:'Der Mond reflektiert das Licht der Sonne und leuchtet deshalb am Nachthimmel.',
+        hint:'Der Mond hat keine eigene Lichtquelle – woher kommt sein Licht also?',
+        reward:'M'
+      }
+    ]
+  }
+];
+
+/* ======================= STATE ======================= */
+let startTimestamp = null;
+let penaltySeconds = 0;
+let timerInterval = null;
+let currentChapter = 0;
+const solved = chapters.map(ch => ch.puzzles.map(()=>false));
+const hintUsed = chapters.map(ch => ch.puzzles.map(()=>false));
+const chapterUnlocked = chapters.map(()=>false); // Schleusencode erfolgreich eingegeben
+
+/* ======================= HILFSFUNKTIONEN ======================= */
+function computeFinalCode(){
+  return chapters.map(ch => ch.code.charAt(0).toUpperCase()).join('');
+}
+
+function fmtTime(totalSeconds){
+  const m = Math.floor(totalSeconds/60).toString().padStart(2,'0');
+  const s = Math.floor(totalSeconds%60).toString().padStart(2,'0');
+  return m+':'+s;
+}
+
+function addPenalty(sec){
+  penaltySeconds += sec;
+  const el = document.getElementById('timerDisplay');
+  el.classList.add('flash');
+  setTimeout(()=>el.classList.remove('flash'), 500);
+}
+
+function updateTimerDisplay(){
+  if(startTimestamp === null) return;
+  const elapsed = Math.floor((Date.now()-startTimestamp)/1000) + penaltySeconds;
+  document.getElementById('timerDisplay').textContent = fmtTime(elapsed);
+}
+
+function shakeEl(el){
+  el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+}
+
+// Deterministischer Pseudo-Zufallsgenerator, damit Zuordnungs-Optionen und
+// Schüttelwort-Reihenfolgen gemischt, aber bei jedem Laden gleich sind.
+function seededRandom(seed){
+  let s = seed % 2147483647;
+  if (s <= 0) s += 2147483646;
+  return function(){
+    s = (s * 16807) % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+}
+function hasFixedPoint(a, orig){
+  return a.some((v,i)=>v===orig[i]);
+}
+function seededShuffle(arr, seed){
+  let a = arr.slice();
+  const rnd = seededRandom(seed);
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(rnd() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  // Sicherheitsnetz: JEDES Element muss seine ursprüngliche Position verlassen
+  // (echte Derangement), sonst wirkt die Liste noch "sortiert genug" zum Erraten.
+  if(a.length > 1 && hasFixedPoint(a, arr)){
+    let fixed = false;
+    for(let k = 1; k < a.length; k++){
+      const rotated = a.slice(k).concat(a.slice(0, k));
+      if(!hasFixedPoint(rotated, arr)){ a = rotated; fixed = true; break; }
+    }
+    if(!fixed){
+      // Fallback: verbleibende Fixpunkte paarweise mit dem Nachbarn tauschen.
+      for(let i = 0; i < a.length; i++){
+        if(a[i] === arr[i]){
+          const j = (i + 1) % a.length;
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+      }
+    }
+  }
+  return a;
+}
+function getRowOrder(ci, pi, n){
+  const idx = Array.from({length:n}, (_,i)=>i);
+  return seededShuffle(idx, (ci+1)*53 + (pi+1)*19 + 3);
+}
+function normalizeSentence(s){
+  return s.toLowerCase().replace(/[.,!?;:„"]/g,'').replace(/\s+/g,' ').trim();
+}
+
+/* ======================= RENDERING ======================= */
+function renderAll(){
+  chapters.forEach((ch, ci)=>{
+    document.getElementById('chapterSection-'+ci).innerHTML = renderChapter(ci);
+  });
+  document.getElementById('allChapterCodes').textContent =
+    chapters.map(c=>c.key.toUpperCase()+': '+c.code).join('   ·   ');
+}
+
+function renderChapter(ci){
+  const ch = chapters[ci];
+  let html = `<div class="panel">
+    <div class="badge">${ch.title}</div>
+    <h2>${ch.title}</h2>
+    <p class="story">${ch.story}</p>`;
+
+  ch.puzzles.forEach((p, pi)=>{
+    html += renderPuzzle(ci, pi, p);
+  });
+
+  html += `
+    <div class="lock-panel" id="chLock-${ci}">
+      <h3>🔐 Laborschleuse</h3>
+      <p class="muted">Löst alle ${ch.puzzles.length} Rätsel oben. Tragt danach die erhaltenen Zeichen <strong>in der Reihenfolge, in der ihr sie gefunden habt</strong>, hier ein:</p>
+      <div><input type="text" id="chCodeInput-${ci}" maxlength="12" placeholder="??????" ${allSolved(ci)?'':'disabled'}></div>
+      <div style="margin-top:14px;">
+        <button onclick="checkChapterCode(${ci})" ${allSolved(ci)?'':'disabled'} id="chLockBtn-${ci}">Schleuse öffnen</button>
+      </div>
+      <p class="feedback" id="chLockFeedback-${ci}"></p>
+    </div>
+    <div class="center" style="margin-top:18px;">
+      <button class="secondary hidden" id="nextBtn-${ci}" onclick="goToNext(${ci})">Weiter zum nächsten Bereich →</button>
+    </div>
+  </div>`;
+  return html;
+}
+
+function allSolved(ci){
+  return solved[ci].every(v=>v);
+}
+
+function puzzleTypeLabel(type){
+  return {estimate:'Schätzen / Berechnen', mc:'Multiple Choice', rf:'Richtig oder Falsch', match:'Zuordnen', wordorder:'Schüttelwörter'}[type] || type;
+}
+
+function renderPuzzle(ci, pi, p){
+  const pid = `p-${ci}-${pi}`;
+  let inner = '';
+
+  if(p.type === 'estimate'){
+    inner = `
+      <div class="row-answer">
+        <input type="number" step="0.1" id="${pid}-input">
+        <span class="muted">${p.unit}</span>
+        <button onclick="checkPuzzle(${ci},${pi})">Prüfen</button>
+      </div>`;
+  } else if(p.type === 'mc'){
+    inner = p.options.map((opt,oi)=>`
+      <label class="opt"><input type="radio" name="${pid}-mc" value="${oi}"> ${String.fromCharCode(65+oi)}) ${opt}</label>
+    `).join('') + `<div style="margin-top:8px;"><button onclick="checkPuzzle(${ci},${pi})">Prüfen</button></div>`;
+  } else if(p.type === 'rf'){
+    inner = p.statements.map((s,si)=>`
+      <div class="rf-row">
+        <div class="stmt">${s.text}</div>
+        <div class="rf-choice">
+          <label class="opt"><input type="radio" name="${pid}-s${si}" value="true"> Richtig</label>
+          <label class="opt"><input type="radio" name="${pid}-s${si}" value="false"> Falsch</label>
+        </div>
+      </div>
+    `).join('') + `<div style="margin-top:10px;"><button onclick="checkPuzzle(${ci},${pi})">Prüfen</button></div>`;
+  } else if(p.type === 'match'){
+    // Jede Zeile bekommt eine EIGENE, unabhängig gemischte Optionsliste. Würden alle
+    // Zeilen dieselbe Liste teilen, könnte die richtige Antwort für Zeile i zufällig
+    // immer an Position i landen - dann reicht "1. Zeile -> 1. Option" als Abkürzung.
+    const uniqueAnswers = [...new Set(p.answers)];
+    const rowOrder = getRowOrder(ci, pi, p.prompts.length);
+    inner = rowOrder.map((origIdx, renderIdx)=>{
+      const optionList = seededShuffle(uniqueAnswers, (ci+1)*97 + (pi+1)*13 + (renderIdx+1)*211);
+      return `
+      <div class="match-row">
+        <div class="prompt">${p.prompts[origIdx]}</div>
+        <select id="${pid}-m${renderIdx}">
+          <option value="">– auswählen –</option>
+          ${optionList.map(a=>`<option value="${a.replace(/"/g,'&quot;')}">${a}</option>`).join('')}
+        </select>
+      </div>`;
+    }).join('') + `<div style="margin-top:10px;"><button onclick="checkPuzzle(${ci},${pi})">Prüfen</button></div>`;
+  } else if(p.type === 'wordorder'){
+    const cleanSentence = p.sentence.replace(/[.]+$/,'').trim();
+    const words = seededShuffle(cleanSentence.split(' '), (ci+1)*31 + (pi+1)*7);
+    inner = `
+      <p class="muted" style="font-style:italic;">Wörter (durcheinander): ${words.join(' &nbsp;•&nbsp; ')}</p>
+      <p class="muted">(Der vollständige Satz endet mit einem Punkt „.“ – dieser ist hier bewusst nicht an ein Wort gehängt.)</p>
+      <div class="row-answer">
+        <input type="text" id="${pid}-input" style="max-width:520px; width:100%;" placeholder="Satz in richtiger Reihenfolge eintippen...">
+      </div>
+      <div><button onclick="checkPuzzle(${ci},${pi})">Prüfen</button></div>`;
+  }
+
+  return `
+    <div class="puzzle" id="${pid}">
+      <span class="qtype">${puzzleTypeLabel(p.type)}</span>
+      <h3>Rätsel ${pi+1}</h3>
+      <p class="question">${p.question}</p>
+      ${inner}
+      <p class="feedback" id="${pid}-feedback"></p>
+      <div>
+        <button class="secondary" onclick="useHint(${ci},${pi})" id="${pid}-hintBtn">💡 Tipp anzeigen (+45 Sek.)</button>
+      </div>
+      <div class="hint-box hidden" id="${pid}-hintBox">${p.hint}</div>
+      <div class="reward hidden" id="${pid}-reward"></div>
+    </div>`;
+}
+
+/* ======================= PRÜF-LOGIK ======================= */
+function checkPuzzle(ci, pi){
+  if(solved[ci][pi]) return;
+  const p = chapters[ci].puzzles[pi];
+  const pid = `p-${ci}-${pi}`;
+  const feedbackEl = document.getElementById(pid+'-feedback');
+  const puzzleEl = document.getElementById(pid);
+  let correct = false;
+
+  if(p.type === 'estimate'){
+    const val = parseFloat(document.getElementById(pid+'-input').value);
+    if(!isNaN(val) && Math.abs(val - p.target) <= p.tol) correct = true;
+  } else if(p.type === 'mc'){
+    const sel = document.querySelector(`input[name="${pid}-mc"]:checked`);
+    if(sel && parseInt(sel.value) === p.correctIndex) correct = true;
+  } else if(p.type === 'rf'){
+    correct = true;
+    p.statements.forEach((s,si)=>{
+      const sel = document.querySelector(`input[name="${pid}-s${si}"]:checked`);
+      if(!sel || (sel.value === 'true') !== s.val) correct = false;
+    });
+  } else if(p.type === 'match'){
+    correct = true;
+    const rowOrder = getRowOrder(ci, pi, p.prompts.length);
+    rowOrder.forEach((origIdx, renderIdx)=>{
+      const sel = document.getElementById(`${pid}-m${renderIdx}`);
+      if(!sel || sel.value !== p.answers[origIdx]) correct = false;
+    });
+  } else if(p.type === 'wordorder'){
+    const val = document.getElementById(pid+'-input').value;
+    correct = normalizeSentence(val) === normalizeSentence(p.sentence);
+  }
+
+  if(correct){
+    solved[ci][pi] = true;
+    puzzleEl.classList.add('solved');
+    feedbackEl.textContent = '✅ Richtig gelöst!';
+    feedbackEl.className = 'feedback correct';
+    const rewardEl = document.getElementById(pid+'-reward');
+    rewardEl.textContent = 'Symbol erhalten: ' + p.reward;
+    rewardEl.classList.remove('hidden');
+    document.getElementById(pid+'-hintBtn').disabled = true;
+    // Disable inputs
+    puzzleEl.querySelectorAll('input, select, button').forEach(el=>{
+      if(el.tagName === 'BUTTON' && el.textContent.includes('Prüfen')) el.disabled = true;
+      else if(el.tagName !== 'BUTTON') el.disabled = true;
+    });
+    if(allSolved(ci)){
+      const inp = document.getElementById('chCodeInput-'+ci);
+      const btn = document.getElementById('chLockBtn-'+ci);
+      inp.disabled = false; btn.disabled = false;
+    }
+  } else {
+    addPenalty(30);
+    feedbackEl.textContent = '❌ Leider falsch. +30 Sekunden Strafzeit. Versucht es erneut!';
+    feedbackEl.className = 'feedback wrong';
+    shakeEl(puzzleEl);
+  }
+}
+
+function useHint(ci, pi){
+  if(hintUsed[ci][pi] || solved[ci][pi]) return;
+  hintUsed[ci][pi] = true;
+  addPenalty(45);
+  const pid = `p-${ci}-${pi}`;
+  document.getElementById(pid+'-hintBox').classList.remove('hidden');
+  const btn = document.getElementById(pid+'-hintBtn');
+  btn.disabled = true;
+  btn.textContent = '💡 Tipp genutzt (+45 Sek.)';
+}
+
+function checkChapterCode(ci){
+  const inp = document.getElementById('chCodeInput-'+ci);
+  const feedbackEl = document.getElementById('chLockFeedback-'+ci);
+  const val = inp.value.trim().toUpperCase();
+  if(val === chapters[ci].code.toUpperCase()){
+    chapterUnlocked[ci] = true;
+    feedbackEl.textContent = '✅ Schleuse geöffnet!';
+    feedbackEl.className = 'feedback correct';
+    inp.disabled = true;
+    document.getElementById('chLockBtn-'+ci).disabled = true;
+    document.getElementById('nextBtn-'+ci).classList.remove('hidden');
+    updateProgressDots();
+  } else {
+    addPenalty(30);
+    feedbackEl.textContent = '❌ Falscher Code. +30 Sekunden Strafzeit. Prüft eure drei Symbole und deren Reihenfolge!';
+    feedbackEl.className = 'feedback wrong';
+    shakeEl(document.getElementById('chLock-'+ci));
+  }
+}
+
+function goToNext(ci){
+  document.getElementById('chapterSection-'+ci).classList.add('hidden');
+  if(ci+1 < chapters.length){
+    currentChapter = ci+1;
+    document.getElementById('chapterSection-'+currentChapter).classList.remove('hidden');
+    window.scrollTo({top:0, behavior:'smooth'});
+  } else {
+    document.getElementById('finaleSection').classList.remove('hidden');
+    window.scrollTo({top:0, behavior:'smooth'});
+    updateProgressDots();
+  }
+}
+
+function checkFinalCode(){
+  const inp = document.getElementById('finalCodeInput');
+  const feedbackEl = document.getElementById('finalFeedback');
+  const val = inp.value.trim().toUpperCase();
+  if(val === computeFinalCode()){
+    feedbackEl.textContent = '✅ Der Tresor öffnet sich...';
+    feedbackEl.className = 'feedback correct';
+    setTimeout(finishGame, 900);
+  } else {
+    addPenalty(30);
+    feedbackEl.textContent = '❌ Falscher Code. +30 Sekunden Strafzeit. Denkt an: nur das erste Zeichen jedes Laborcodes, in der richtigen Reihenfolge!';
+    feedbackEl.className = 'feedback wrong';
+    shakeEl(document.getElementById('finalCodeInput').parentElement.parentElement);
+  }
+}
+
+/* ======================= SPIELSTEUERUNG ======================= */
+function startGame(){
+  const nameInput = document.getElementById('teamNameInput');
+  const name = nameInput.value.trim();
+  if(!name){
+    document.getElementById('startWarning').textContent = 'Bitte gebt zuerst einen Gruppennamen ein.';
+    return;
+  }
+  document.getElementById('teamNameDisplay').textContent = name;
+  document.getElementById('headerBar').classList.remove('hidden');
+  document.getElementById('startSection').classList.add('hidden');
+  document.getElementById('chapterSection-0').classList.remove('hidden');
+  startTimestamp = Date.now();
+  penaltySeconds = 0;
+  timerInterval = setInterval(updateTimerDisplay, 250);
+  updateProgressDots();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function updateProgressDots(){
+  const dots = document.querySelectorAll('.progress-dot');
+  dots.forEach((d,i)=>{
+    d.classList.remove('current','done');
+    if(i < 4){
+      if(chapterUnlocked[i]) d.classList.add('done');
+      else if(i === currentChapter) d.classList.add('current');
+    } else {
+      // 5th dot = finale/win
+      if(document.getElementById('winSection').classList.contains('hidden') === false) d.classList.add('done');
+      else if(chapters.every((_,idx)=>chapterUnlocked[idx])) d.classList.add('current');
+    }
+  });
+}
+
+function finishGame(){
+  clearInterval(timerInterval);
+  const totalSeconds = Math.floor((Date.now()-startTimestamp)/1000) + penaltySeconds;
+  document.getElementById('finaleSection').classList.add('hidden');
+  document.getElementById('winSection').classList.remove('hidden');
+  document.getElementById('finalTimeDisplay').textContent = fmtTime(totalSeconds);
+  let comment;
+  if(totalSeconds < 25*60) comment = '⚡ Blitzschnelles Team – echte Physik-Profis!';
+  else if(totalSeconds < 40*60) comment = '💪 Starke Leistung – sauber gedacht und gerechnet!';
+  else comment = '🎓 Geschafft! Auch Profis brauchen manchmal etwas länger – Hauptsache alles verstanden.';
+  document.getElementById('finalComment').textContent = comment;
+  document.getElementById('timerDisplay').textContent = fmtTime(totalSeconds);
+  updateProgressDots();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* ======================= INIT ======================= */
+renderAll();
+</script>
+</body>
+</html>
